@@ -1,0 +1,16 @@
+variant,year,arrivals,eligible_last_observations,rate
+primary_only,2020,2169,2304,0.941406
+primary_only,2021,1921,2166,0.886888
+primary_only,2022,1644,2056,0.799611
+primary_only,2023,1507,1896,0.794831
+primary_only,2024,1260,1614,0.780669
+add_confirmed_misses,2020,2170,2305,0.941432
+add_confirmed_misses,2021,1921,2166,0.886888
+add_confirmed_misses,2022,1645,2057,0.799708
+add_confirmed_misses,2023,1507,1897,0.794412
+add_confirmed_misses,2024,1260,1614,0.780669
+add_misses_remove_fixture,2020,2170,2305,0.941432
+add_misses_remove_fixture,2021,1921,2166,0.886888
+add_misses_remove_fixture,2022,1645,2057,0.799708
+add_misses_remove_fixture,2023,1507,1897,0.794412
+add_misses_remove_fixture,2024,1260,1614,0.780669
