@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "2026-12-10",
+  "cutoff_exclusive_utc": "2026-12-11",
+  "provenance": "Normalized public GitHub repository search snapshot, collected through December 10, 2026 (UTC).",
+  "archives": {
+    "clojure": {
+      "archive_sha256": "279ee6017adcffccfb2320a593d2a28ef7b32ca3a4668c8a1c3dab8b46bcbf41",
+      "json_sha256": "fa823d07a60716e41f974ff853b2e73665c56ceaca07036afd47cd9fac0c21d9",
+      "json_bytes": 50245957,
+      "rows": 102474
+    },
+    "elixir": {
+      "archive_sha256": "8a2fd7423dd9c422fe2f03791f2418b3c606851691788282b38470419e29521b",
+      "json_sha256": "ee637d48a21120e880bd841e244007817a5258fde316dae64aa533942779eb7a",
+      "json_bytes": 66169387,
+      "rows": 135777
+    },
+    "ocaml": {
+      "archive_sha256": "bcb9ee3c64f7fcf84480364f0a562363d5fab48db5c20a845f47830e9c18ba39",
+      "json_sha256": "83daea51b27d63bf3af23220d8df995a6e060c018adc73c1132484498df1e89a",
+      "json_bytes": 21867475,
+      "rows": 44770
+    },
+    "zig": {
+      "archive_sha256": "6a7fbf4f0b86ca14842fd984edc5e199d67ad424e3a34daa1011c872734b5082",
+      "json_sha256": "4237f439e0c2fdce6e3398823587cf3d877407fe50d92f06f3bb33f0506a3652",
+      "json_bytes": 21013215,
+      "rows": 43116
+    }
+  }
+}
