@@ -1,6 +1,6 @@
 # Weekly vitality monitoring
 
-`monitoring.R` turns the paper’s annual analysis into a repeatable weekly report. It uses the same population and replacement-rate definition as `base.R`: public GitHub repositories, individual owners, and GitHub’s primary language classification. The last observed public repository creation is subject to a one-year follow-up rule, so the replacement-rate series deliberately lags repository creation. It does not measure when a developer stopped using the language.
+`monitoring.R` turns the paper’s annual analysis into a repeatable weekly report. It uses the same public, individual-owned GitHub repository population and primary-language classification as `base.R`. The weekly workflow still groups by login and uses a configurable day-based follow-up; the manuscript groups by stable owner ID and uses a calendar year. The dashboard is not an exact reproduction of the paper's estimates. The last observed public repository creation is subject to a one-year follow-up rule, so the replacement-rate series deliberately lags repository creation. It does not measure when a developer stopped using the language.
 
 Run it after refreshing the merged data:
 
