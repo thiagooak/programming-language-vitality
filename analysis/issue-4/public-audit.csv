@@ -1,0 +1,9 @@
+language,owner_stratum,sample_size,positive_late_public_commit,no_match_in_repository,not_evaluable,not_evaluable_breakdown
+Clojure,multiple_repos,3,0,3,0,
+Clojure,single_repo,3,1,1,1,repository_or_commits_unavailable:1
+Elixir,multiple_repos,3,0,3,0,
+Elixir,single_repo,3,0,3,0,
+OCaml,multiple_repos,3,0,3,0,
+OCaml,single_repo,3,0,3,0,
+Zig,multiple_repos,3,0,3,0,
+Zig,single_repo,3,1,2,0,

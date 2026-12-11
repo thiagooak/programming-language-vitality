@@ -1,0 +1,25 @@
+{
+  "cutoff_exclusive_utc": "2026-12-11",
+  "common_years": [
+    2020,
+    2021,
+    2022,
+    2023
+  ],
+  "input_sha256": {
+    "clojure.json": "fa823d07a60716e41f974ff853b2e73665c56ceaca07036afd47cd9fac0c21d9",
+    "elixir.json": "ee637d48a21120e880bd841e244007817a5258fde316dae64aa533942779eb7a",
+    "ocaml.json": "83daea51b27d63bf3af23220d8df995a6e060c018adc73c1132484498df1e89a",
+    "zig.json": "4237f439e0c2fdce6e3398823587cf3d877407fe50d92f06f3bb33f0506a3652"
+  },
+  "input_rows": {
+    "Clojure": 86244,
+    "Elixir": 119829,
+    "OCaml": 39598,
+    "Zig": 39204
+  },
+  "audit_year": 2024,
+  "audit_seed": "vitality-issue-4-audit-v1",
+  "audit_per_stratum": 3,
+  "audit_run_utc": "2026-12-11"
+}
