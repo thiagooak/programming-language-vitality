@@ -1,3 +1,5 @@
+#!/usr/bin/env node
+
 import fs from "fs";
 import path from "path";
 
@@ -22,7 +24,7 @@ function mergeJsonFromFolder(folderPath, outputFilePath) {
   const files = fs.readdirSync(folderPath);
 
   // Collect only .json files
-  const jsonFiles = files.filter((name) => path.extname(name).toLowerCase() === ".json");
+  const jsonFiles = files.filter((name) => path.extname(name).toLowerCase() === ".json").sort();
 
   if (jsonFiles.length === 0) {
     console.error("No JSON files found in the folder.");
@@ -59,8 +61,13 @@ function mergeJsonFromFolder(folderPath, outputFilePath) {
     return acc;
   }, {repos: []});
 
+  // GitHub date ranges in older caches are inclusive and can overlap.
+  // Keep one record per repo ID, taking the later sorted cache window.
+  const uniqueRepos = new Map(merged.repos.map(repo => [repo.id, repo]));
+  console.log(`Removed ${merged.repos.length - uniqueRepos.size} duplicate rows from ${folderPath}`);
+
   try {
-    fs.writeFileSync(outputFilePath, JSON.stringify(merged, null, 2), "utf8");
+    fs.writeFileSync(outputFilePath, JSON.stringify({ repos: [...uniqueRepos.values()] }, null, 2), "utf8");
     console.log(`Merged JSON written to: ${outputFilePath}`);
   } catch (err) {
     console.error("Failed to write output file:");
