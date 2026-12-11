@@ -7,9 +7,22 @@ files <- c("data/zig.json",
            "data/elixir.json",
            "data/ocaml.json")
 
-raw <- bind_rows(lapply(files, function(f) tibble(fromJSON(f, flatten = TRUE)$repos)))
-
-unique(raw$language)
+analysis_cutoff <- as.Date("2026-12-11") # Exclusive UTC cutoff for this report.
+snapshot_end <- format(analysis_cutoff - days(1), "%Y-%m-%d")
+raw <- bind_rows(lapply(files, function(f) {
+  if (!file.exists(f)) {
+    stop("Missing normalized snapshot: ", f, call. = FALSE)
+  }
+  rows <- tibble(fromJSON(f, flatten = TRUE)$repos)
+  if (!any(substr(rows$created_at, 1, 10) == snapshot_end, na.rm = TRUE)) {
+    stop("Snapshot ", f, " does not reach the report's expected end date (",
+         snapshot_end, " UTC). Refusing to label older data as current.", call. = FALSE)
+  }
+  rows
+}))
+right_censoring_date <- as.POSIXct(analysis_cutoff, tz = "UTC") - years(1)
+last_complete_rate_year <- year(right_censoring_date) - 1L
+last_complete_repo_year <- year(analysis_cutoff) - 1L
 repos <- raw %>%
   mutate(
     created_at = as.POSIXct(created_at, format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
@@ -20,18 +33,16 @@ repos <- raw %>%
 
 repos <- filter(repos, language %in% c("Clojure", "Elixir", "Zig", "OCaml"))
 
-repos <- filter(repos, owner_type == "User")
-
-right_sensoring_date = as.POSIXct("2026-05-01", tz = "UTC") - years(1)
+repos <- filter(repos, owner_type == "User", created_at < as.POSIXct(analysis_cutoff, tz = "UTC"))
 
 repos <- repos %>%
-  arrange(owner_login, created_at) %>%
+  arrange(owner_login, created_at, id) %>%
   group_by(owner_login, language) %>%
   mutate(
     owner_repo_sequence = case_when(
       n() == 1                        ~ "Only",
       row_number() == 1               ~ "First",
-      row_number() == n() & created_at < right_sensoring_date ~ "Last",
+      row_number() == n() & created_at < right_censoring_date ~ "Last",
       row_number() == n()             ~ "Other",
       TRUE                            ~ "Other"
     )
@@ -43,24 +54,27 @@ replacement_rate <- repos %>%
   group_by(year, language) %>%
   summarise(
     first_count = sum(owner_repo_sequence == "First") + sum(owner_repo_sequence == "Only"),
-    last_count  = sum(owner_repo_sequence == "Last") + sum(owner_repo_sequence == "Only" & created_at < right_sensoring_date),
-    rate        = first_count / last_count
+    last_count  = sum(owner_repo_sequence == "Last") + sum(owner_repo_sequence == "Only" & created_at < right_censoring_date),
+    rate        = first_count / last_count,
+    .groups = "drop"
   ) %>%
-  filter(as.integer(year) >= 2020, as.integer(year) < as.integer(format(right_sensoring_date, "%Y")))
+  filter(as.integer(year) >= 2020, as.integer(year) <= last_complete_rate_year)
 
 replacement_rate_full <- repos %>%
   mutate(year = format(created_at, "%Y")) %>%
   group_by(year, language) %>%
   summarise(
     first_count = sum(owner_repo_sequence == "First") + sum(owner_repo_sequence == "Only"),
-    last_count  = sum(owner_repo_sequence == "Last") + sum(owner_repo_sequence == "Only" & created_at < right_sensoring_date),
-    rate        = first_count / last_count
+    last_count  = sum(owner_repo_sequence == "Last") + sum(owner_repo_sequence == "Only" & created_at < right_censoring_date),
+    rate        = first_count / last_count,
+    .groups = "drop"
   ) %>%
-  filter(as.integer(year) < as.integer(format(right_sensoring_date, "%Y")))
+  filter(as.integer(year) <= last_complete_rate_year)
 
 n_repos_total    <- nrow(repos)
 n_owners_total   <- n_distinct(repos$owner_login)
 
+repo_counts_by_year <- repos %>% count(language, year = year(created_at), name = "repositories")
 repos <- filter(repos, created_at >= "2020-01-01")
 
 #lang_colors <- c(

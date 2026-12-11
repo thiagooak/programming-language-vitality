@@ -3,9 +3,10 @@ title: "Arrival and Departure: Measuring Programming Language Community Vitality
 author:
   name: "Thiago Carvalho"
   email: "thiago.oak@gmail.com"
-date: "2026-05-28"
+date: "2026-12-11"
 format:
   pdf:
+    pdf-engine: pdflatex
     include-in-header:
       text: |
         \usepackage{draftwatermark}
@@ -18,11 +19,18 @@ editor: visual
 ```{r}
 #| include: false
 source("base.R")
+rate_2024 <- function(lang) {
+  sprintf("%.2f", replacement_rate$rate[replacement_rate$year == "2024" &
+                                        replacement_rate$language == lang])
+}
+fmt <- function(x) format(x, big.mark = ",", trim = TRUE)
+report_through <- format(analysis_cutoff - days(1), "%B %d, %Y")
+censoring_label <- format(right_censoring_date, "%B %d, %Y", tz = "UTC")
 ```
 
 ## Abstract
 
-**Background:** The long-term viability of a programming language depends on its ability to attract new practitioners faster than it loses existing ones, yet no standard metric for this exists in the software engineering literature. **Aims:** I propose *replacement rate*, the ratio of developers creating their first over their last public repository in a language in a given year, as a measure of programming language vitality, drawing on Fishman's sociolinguistic model of language shift. **Method:** I collected public repository data from GitHub for four languages (Clojure, Elixir, OCaml, and Zig) and computed the replacement rate per language per year. **Results:** The replacement rate trends downward for all four communities over 2020–2024. Zig is the only language with a rate above 1 in 2024 (R = 1.16), indicating continued net growth, while Clojure shows the steepest decline (R = 0.74). Elixir performs comparably to Clojure despite being a younger language, while OCaml shows greater resilience than either. **Conclusions:** The replacement rate differentiates communities at distinct stages of the adoption lifecycle. The universal downward trend warrants caution: all four languages are niche communities, and whether the pattern holds for mainstream languages remains an open question.
+**Background:** The long-term viability of a programming language depends on its ability to attract new practitioners faster than it loses existing ones, yet no standard metric for this exists in the software engineering literature. **Aims:** I propose *replacement rate*, the ratio of developers creating their first over their last public repository in a language in a given year, as a measure of programming language vitality, drawing on Fishman's sociolinguistic model of language shift. **Method:** I collected public repository data from GitHub for four languages (Clojure, Elixir, OCaml, and Zig) and computed the replacement rate per language per year. **Results:** All four replacement rates are lower in 2024 than in 2020, although they do not all decline steadily. Zig is the only language with a 2024 rate above 1 (*R* = `r rate_2024("Zig")`). Clojure has the lowest rate (`r rate_2024("Clojure")`), followed by Elixir (`r rate_2024("Elixir")`) and OCaml (`r rate_2024("OCaml")`). **Conclusions:** The replacement rate differentiates communities at distinct stages of the adoption lifecycle. The decline between the endpoints warrants caution: all four languages are niche communities, and whether the pattern holds for mainstream languages remains an open question.
 
 ## 1. Introduction
 
@@ -49,11 +57,11 @@ I collected public repository data from GitHub for four programming languages (C
 
 ### 3.1 Data Collection
 
-Repository data was collected from the GitHub Search API using a custom Node.js script built on the Octokit REST client. For each language, the script queried public repositories using the `language:X created:START..END` filter, where the time window was adjusted adaptively to stay within GitHub's hard limit of 1,000 results per search query. Within each window, all results were retrieved via pagination (100 results per page), yielding a close approximation of the full set of public repositories for each language within the study period.
+Repository data was collected from the GitHub Search API using a custom Node.js script built on the Octokit REST client. For each language, the script queried public repositories using the `language:X created:START..END` filter, where the time window was adjusted adaptively to stay within GitHub's hard limit of 1,000 results per search query. The original collection paginated results (100 per page). The December refresh used smaller windows to keep each query on one page where possible and avoid records shifting between pages. The resulting dataset covers public repositories returned by GitHub Search, not a complete census.
 
-The collection covers repositories created from each language's earliest significant GitHub presence through May 1, 2026: Clojure and OCaml from December 2008, Elixir from January 2012, and Zig from December 2015. For each repository, the following fields were retained: repository identifier, owner login and type, creation, update, and last-push timestamps, primary language as detected by GitHub, and star count.
+The collection covers repositories created from each language's earliest significant GitHub presence through `r report_through` (UTC): Clojure and OCaml from December 2008, Elixir from January 2012, and Zig from December 2015. For each repository, the following fields were retained: repository identifier, owner login and type, creation, update, and last-push timestamps, primary language as detected by GitHub, and star count.
 
-After collection, repositories were filtered to retain only those owned by individual user accounts (excluding organizations). The final dataset comprises `r format(n_repos_total, big.mark=",")` repositories across `r format(n_owners_total, big.mark=",")` unique developers.
+After collection, duplicate repository IDs from overlapping cache windows were collapsed within each language. Repositories were then filtered to retain only those owned by individual user accounts (excluding organizations). The final dataset comprises `r format(n_repos_total, big.mark=",")` repositories across `r format(n_owners_total, big.mark=",")` unique developers.
 
 Two limitations follow from this approach. First, the GitHub Search API returns only public repositories, so developers who work primarily in private repositories are excluded. Second, language classification relies on GitHub's Linguist tool, which assigns a single primary language per repository; polyglot repositories are attributed to whichever language comprises the largest share of code.
 
@@ -61,7 +69,7 @@ Two limitations follow from this approach. First, the GitHub Search API returns 
 
 For each repository owner and language, repositories were sorted chronologically and assigned one of four roles: *First* (the owner's earliest repository in that language), *Last* (the most recent), *Only* (the owner has exactly one repository in that language), or *Other* (all intermediate repositories, and the most recent repository if it falls within the right-censoring window). This classification was performed independently per owner–language pair, so a developer active in multiple languages receives separate First and Last labels for each.
 
-To address right-censoring, a repository is only labeled *Last* if it was created more than one year before the collection cutoff of May 1, 2026 (i.e., before May 1, 2025). The one-year threshold is a modeling choice: a shorter window would incorrectly mark recently active developers as departed, while an indefinitely long window would fail to surface genuine departures within the study period. Repositories that are the most recent for their owner but fall within that final year are labeled *Other*, reflecting uncertainty about whether the developer has genuinely left the community.
+To address right-censoring, a repository is only labeled *Last* if it was created before `r censoring_label`, one year before the exclusive collection cutoff of `r format(analysis_cutoff, "%B %d, %Y")` (UTC). The one-year threshold is a modeling choice: a shorter window would incorrectly mark recently active developers as departed, while an indefinitely long window would fail to surface genuine departures within the study period. Repositories that are the most recent for their owner but fall within that final year are labeled *Other*, reflecting uncertainty about whether the developer has genuinely left the community.
 
 Owners with a single repository (*Only*) are treated as both an arrival and a departure in the year of that repository's creation, subject to the same right-censoring rule: an *Only* repository created within the last year contributes to arrivals but not departures.
 
@@ -71,29 +79,30 @@ $$R_{l,y} = \frac{\text{First}_{l,y} + \text{Only}_{l,y}}{\text{Last}_{l,y} + \t
 
 where $\text{Only}^*_{l,y}$ counts only *Only* repositories created before the censoring threshold. A value above 1 indicates that more developers began using the language than stopped in that year; a value below 1 indicates net departure.
 
-The replacement rate is reported for 2020–2024. Earlier years are excluded because Zig has sparse repository counts before 2020. The full historical period for each language is examined separately in Section 4.1 to assess whether the 2020–2024 window is representative of each language's longer-term trajectory.
+The main replacement-rate series is reported for 2020–`r last_complete_rate_year`. Earlier years are excluded because Zig has sparse repository counts before 2020. The data reach into 2026, but 2025 still lacks a full year of follow-up for December departures. Repository-creation counts do not require this follow-up and can be shown through the last complete calendar year. The full historical period for each language is examined separately in Section 4.1 to assess whether the 2020–2024 window is representative of each language's longer-term trajectory.
 
 ## 4. Results
 
-This section reports the replacement rate and related counts for the four study languages. @fig-repos shows the number of new public repositories created per year for each of the four languages since 2020. Clojure is the only language among the four with a declining trend in absolute repository creation; Zig shows the most vigorous growth, with repository counts growing `r round(nrow(filter(repos, language == "Zig", format(created_at, "%Y") == "2024")) / nrow(filter(repos, language == "Zig", format(created_at, "%Y") == "2020")), 1)`x between 2020 and 2024.
+This section reports the replacement rate and related counts for the four study languages. @fig-repos shows new public repositories by complete calendar year since 2020. Clojure repository creation fell from 2020 to 2024 and recovered modestly in 2025. Zig shows the strongest growth: its repository count increased `r round(nrow(filter(repos, language == "Zig", format(created_at, "%Y") == "2024")) / nrow(filter(repos, language == "Zig", format(created_at, "%Y") == "2020")), 1)`-fold between 2020 and 2024 and rose further in 2025.
 
 ```{r}
 #| label: fig-repos
+#| fig-pos: "htbp"
 #| fig-cap: "Public repository counts by year and language."
 #| echo: false
-ggplot(data = filter(repos, format(created_at, "%Y") != "2026")) + 
+ggplot(data = filter(repos, year(created_at) <= last_complete_repo_year)) +
   geom_bar(mapping = aes(x = as.integer(format(created_at, "%Y")), fill = language), position = "dodge") +
   # geom_text(mapping = aes(x = as.integer(format(created_at, "%Y")), label = after_stat(count)), stat = "count", vjust = -0.3, size = 2.5) +
   facet_wrap(~ language) +
   scale_x_continuous(n.breaks = 5) +
   labs(
     x = "Year", 
-    y = "Public Github Repository Count", 
+    y = "Public GitHub Repository Count",
     fill = "Primary Language",
     title = "# of Public Repositories")
 ```
 
-@fig-replacement shows the replacement rate for each language from 2020 to 2024. All four communities exhibit a downward trend over the period. As of 2024, Zig is the only language with a replacement rate above 1 (R = 1.16), indicating that it continues to attract more new developers than it loses, though at a slower rate than in prior years. Clojure shows the steepest decline, with a 2024 replacement rate of 0.74 (@tbl-replacement), meaning that for every four developers who published their last Clojure repository, only three published their first.
+@fig-replacement shows the replacement rate from 2020 to `r last_complete_rate_year`. All four rates end below their 2020 levels, but OCaml does not decline monotonically. In 2024, Zig remains the only language above 1 (*R* = `r rate_2024("Zig")`). Clojure has the lowest rate (`r rate_2024("Clojure")`), or roughly eight observed arrivals for every ten observed departures (@tbl-replacement).
 
 ```{r}
 #| label: tbl-replacement
@@ -103,11 +112,15 @@ filter(replacement_rate, year == "2024") %>%
   ungroup() %>%
   select(language, first_count, last_count, rate) %>%
   mutate(rate = round(rate, 2)) %>% 
-  knitr::kable(col.names = c("Language", "First repos", "Last repos", "Replacement rate"))
+  knitr::kable(col.names = c("Language", "First repos", "Last repos", "Replacement rate"),
+               booktabs = TRUE, longtable = FALSE, digits = 2)
 ```
+
+{{< pagebreak >}}
 
 ```{r}
 #| label: fig-replacement
+#| fig-pos: "htbp"
 #| fig-cap: "Replacement rate by year and language. A value above 1 indicates more developers joining than leaving."
 #| echo: false
 ggplot(data = replacement_rate,
@@ -144,11 +157,14 @@ ggplot(data = replacement_rate,
 
 @fig-replacement-full extends the replacement rate to the full collection period for each language, enabling a longer-term view of community dynamics, contextualized against known events in each language's history.
 
+{{< pagebreak >}}
+
 ```{r}
 #| label: fig-replacement-full
+#| fig-pos: "htbp"
 #| fig-cap: "Replacement rate over the full collection period. Dotted vertical lines mark key events in each language's history."
 #| echo: false
-#| fig-height: 5
+#| fig-height: 4
 
 events <- tribble(
   ~year, ~language, ~label,
@@ -177,19 +193,38 @@ ggplot(data = replacement_rate_full,
   labs(
     x = "Year",
     y = "Replacement rate",
-    title = "Replacement Rate — Full Period",
+    title = "Replacement Rate: Full Period",
     subtitle = "Dotted lines mark key community events",
     color = "Language", linetype = "Language"
   )
 ```
 
+### 4.2 Recent Repository Creation
+
+@tbl-recent-creation compares repository creation through December 10 in 2025 and 2026 using the same calendar window. This measures repository volume, not developer arrivals or departures.
+
+```{r}
+#| label: tbl-recent-creation
+#| tbl-cap: "New public repositories owned by individual users, January 1 through December 10 (UTC) in each year."
+#| echo: false
+recent <- repos %>%
+  mutate(year = year(created_at), day = format(created_at, "%m-%d", tz = "UTC")) %>%
+  filter(year %in% c(2025L, 2026L), day <= "12-10") %>%
+  count(language, year, name = "repositories") %>%
+  pivot_wider(names_from = year, values_from = repositories) %>%
+  mutate(change = sprintf("%+.1f%%", 100 * (`2026` / `2025` - 1)),
+         across(c(`2025`, `2026`), fmt))
+knitr::kable(recent, col.names = c("Language", "2025", "2026", "Change"),
+             booktabs = TRUE, longtable = FALSE)
+```
+
 ## 5. Discussion
 
-The four study communities show meaningfully different replacement rates despite facing a common downward trend, suggesting the metric captures genuine variation in community health rather than a uniform effect of the period studied. All four rates declined over 2020–2024, but the spread — from Zig (above 1 throughout) to Clojure (at 0.74 by 2024) — reflects distinct trajectories that map onto each language's known position in the adoption lifecycle. Languages where the rate falls and remains below 1 for sustained periods may be experiencing the kind of community contraction Fishman described for natural languages — a condition that population size alone would not reveal.
+The four communities differ in measured renewal despite finishing below their 2020 levels. The spread in 2024, from Zig (`r rate_2024("Zig")`) to Clojure (`r rate_2024("Clojure")`), is consistent with their different stages of adoption, but the observational data do not establish why they diverge. Languages where the rate falls and remains below 1 for sustained periods may be experiencing the kind of community contraction Fishman described for natural languages — a condition that population size alone would not reveal.
 
-Addressing RQ1, the replacement rate differentiates communities with distinct profiles, though not always along the lines that age alone would predict. Zig, the youngest language in the study, shows a rate above 1, consistent with a community still in the adoption phase. OCaml and Clojure are both mature languages, yet their replacement rates diverge considerably: OCaml's rate remains markedly higher than Clojure's, suggesting that longevity does not straightforwardly determine community health. Most striking is Elixir: a younger language might be expected to retain the attraction of novelty, yet its replacement rate in 2024 is comparable to Clojure's, placing it among the more troubled communities in the study rather than the healthier ones. Together, these patterns suggest that factors beyond language age, such as niche clarity, institutional adoption, and competitive pressure from adjacent languages, shape community renewal dynamics.
+Addressing RQ1, the replacement rate differentiates communities with distinct profiles, though not always along the lines that age alone would predict. Zig, the youngest language in the study, shows a rate above 1, consistent with a community still in the adoption phase. OCaml and Clojure are both mature languages, yet their replacement rates diverge considerably: OCaml's rate remains markedly higher than Clojure's, suggesting that longevity does not straightforwardly determine community health. Elixir's 2024 rate lies between those of Clojure and OCaml despite Elixir being younger, suggesting that language age alone does not explain the ranking. Together, these patterns suggest that factors beyond language age, such as niche clarity, institutional adoption, and competitive pressure from adjacent languages, shape community renewal dynamics.
 
-Addressing RQ2, the full historical view (@fig-replacement-full) reveals that the downward trend visible in the 2020–2024 window is not a recent phenomenon but a long-running pattern for the more established languages. Clojure's replacement rate was already declining from its peak around 2011–2013, a period coinciding with Rich Hickey's influential "Simple Made Easy" talk and the release of ClojureScript, coinciding with a surge of new arrivals that was not sustained. Elixir's rate peaked around 2014–2015 around the time of the 1.0 release and the emergence of the Phoenix framework, then entered a sustained decline despite the language remaining active. OCaml's rate shows greater stability across the period, consistent with its role as a specialist language with a durable institutional base. Zig is the only language whose full-period trajectory is unambiguously positive, with growth accelerating around the time of the Zig Software Foundation's founding in 2020 and renewed mainstream attention in 2022.
+Addressing RQ2, the full historical view (@fig-replacement-full) reveals that the downward trend visible in the 2020–2024 window is not a recent phenomenon but a long-running pattern for the more established languages. Clojure's replacement rate was already declining from its peak around 2011–2013, a period coinciding with Rich Hickey's influential "Simple Made Easy" talk and the release of ClojureScript, coinciding with a surge of new arrivals that was not sustained. Elixir's rate peaked around 2014–2015 around the time of the 1.0 release and the emergence of the Phoenix framework, then entered a sustained decline despite the language remaining active. OCaml's rate shows greater stability across the period, consistent with its role as a specialist language with a durable institutional base. Zig's above-replacement rates over 2020–2024 coincide with rapid growth in repository creation, but sparse early observations and the descriptive analysis do not establish what drove that growth.
 
 These patterns are consistent with the replacement rate capturing real community dynamics, and they complicate the concern that the 2020–2024 window is unrepresentative — the downward trend for Clojure and Elixir predates that window and is therefore not an artefact of studying a particular five-year period. It should be noted, however, that the events annotated in @fig-replacement-full were identified by examining the charts: a more rigorous validation would require predicting inflection points from independently documented events before examining the rate data. Whether the same pattern holds for larger mainstream communities — such as Rust, Python, or TypeScript — remains an open question and a priority for future work.
 
@@ -201,13 +236,13 @@ The Fishman analogy illuminates the mechanism — renewal is more diagnostic of 
 
 **Internal validity:** The GitHub API returns only public repositories. Differential rates of private repository use across languages could bias comparisons. This concern applies particularly to Clojure (with significant adoption at Nubank) and OCaml (with significant adoption at Jane Street), whose replacement rates may be more severely underestimated relative to Zig and Elixir, which have stronger open-source orientations.
 
-**External validity:** Results are based on four languages selected for distinct community profiles and data collection feasibility — all four are niche communities with GitHub repository volumes small enough to permit near-complete collection. This introduces selection bias: niche communities may behave differently from mainstream languages such as Python or TypeScript, and the uniformly declining trend observed here may reflect characteristics specific to this size class of community rather than a universal pattern.
+**External validity:** Results are based on four languages selected for distinct community profiles and data collection feasibility — all four are niche communities with GitHub repository volumes small enough to permit near-complete collection. This introduces selection bias: niche communities may behave differently from mainstream languages such as Python or TypeScript, and the lower 2024 rates may reflect characteristics specific to these communities rather than a universal pattern.
 
 **Conclusion validity:** The replacement rate is a descriptive ratio and no inferential statistical tests are applied in this study. Observed differences between languages and across years should be interpreted as patterns in the data rather than statistically significant effects. Future work should establish confidence intervals, accounting for the year-to-year autocorrelation in developer activity: a developer who was a *First* in year $y$ remains in the community through year $y+1$, $y+2$, and so on, so the numerator and denominator of the replacement rate in adjacent years are not independent.
 
 ## 7. Conclusion
 
-Applied to GitHub data for Clojure, Elixir, OCaml, and Zig, the replacement rate surfaces meaningful differences in community trajectory that aggregate popularity measures do not capture: Zig is growing while Clojure contracts, and OCaml's institutional niche affords it more stability than Elixir despite being older. I proposed the replacement rate — the ratio of developers creating their first versus their last public repository in a language — as one measurable dimension of programming language vitality, drawing on Fishman's insight that renewal is more diagnostic of long-term health than population size. Future work should extend the analysis to mainstream languages such as Rust, Python, and TypeScript to determine whether the downward trends observed here are specific to niche communities. Establishing the metric's validity against independent ground truth — such as survey-based community assessments or longitudinal developer panel data — would strengthen confidence in its interpretability. Inferential methods, including confidence intervals that account for year-to-year autocorrelation in developer activity, would strengthen the statistical grounding of the metric. The approach could also draw on alternative data sources to capture private activity, be weighted by developer activity level, or be enriched with dependency graph data to capture indirect community influence.
+Applied to GitHub data for Clojure, Elixir, OCaml, and Zig, the replacement rate surfaces meaningful differences in community trajectory that aggregate popularity measures do not capture: Zig is above replacement in 2024, Clojure is furthest below it, and OCaml is closer to replacement than Elixir. These patterns describe public repository activity, not all use of the languages. I proposed the replacement rate — the ratio of developers creating their first versus their last public repository in a language — as one measurable dimension of programming language vitality, drawing on Fishman's insight that renewal is more diagnostic of long-term health than population size. Future work should extend the analysis to mainstream languages such as Rust, Python, and TypeScript to determine whether the downward trends observed here are specific to niche communities. Establishing the metric's validity against independent ground truth — such as survey-based community assessments or longitudinal developer panel data — would strengthen confidence in its interpretability. Inferential methods, including confidence intervals that account for year-to-year autocorrelation in developer activity, would strengthen the statistical grounding of the metric. The approach could also draw on alternative data sources to capture private activity, be weighted by developer activity level, or be enriched with dependency graph data to capture indirect community influence.
 
 ## Data Availability
 
@@ -219,10 +254,13 @@ Borges, H., Hora, A., & Valente, M. T. (2016). Understanding the factors that im
 
 Fishman, J. A. (1991). *Reversing Language Shift: Theoretical and Empirical Foundations of Assistance to Threatened Languages*. Multilingual Matters, Clevedon, UK.
 
+{{< pagebreak >}}
+
 ## Appendix
 
 ```{r}
 #| label: fig-net-growth
+#| fig-pos: "htbp"
 #| fig-cap: "Net community growth (first repos minus last repos) per year. Included for reference; the replacement rate in @fig-replacement normalizes this by community size."
 #| echo: false
 ggplot(data = replacement_rate,
@@ -232,7 +270,7 @@ ggplot(data = replacement_rate,
   scale_x_continuous(n.breaks = 5) +
   labs(
     x = "Year",
-    y = "First repos − Last repos",
+    y = "First repos - Last repos",
     title = "Net Community Growth",
     color = "Language",
     linetype = "Language"
