@@ -29,6 +29,6 @@ make test-refresh
 
 Choose a fully elapsed UTC day after the base snapshot. Refresh uses a GitHub token from `GITHUB_TOKEN` / `GH_TOKEN` or your existing `gh` sign-in. It verifies the committed base, then checks only newer creation dates; historical values are not re-fetched. It splits capped or incomplete searches into non-overlapping windows, records the returned inventory and GitHub's approximate counts, and resumes from `build/refresh-cache/` after an interruption. Counts represent GitHub search results, not a census. If cached search evidence itself is suspect, move that cache aside and rerun.
 
-When every language has coverage, the command seals a new local bundle at `build/snapshots/<date>/`. It never overwrites an existing bundle, the committed archives, the paper cutoff, or the existing PDF. Even a window with zero results is recorded. Bundle verification and release packaging are separate from networked collection; the current paper continues to use its pinned snapshot.
+When every language has coverage, the command seals a new local bundle at `build/snapshots/<date>/`. It never overwrites an existing bundle, the committed archives, the paper cutoff, or the existing PDF. Even a window with zero results is recorded. A later refresh can start from a verified local bundle. See [dataset versions and bundles](docs/dataset-release.md). The current paper continues to use its pinned snapshot.
 
 The original `node fetch-repos.js` and `node merge-normalize.js` commands are retained for older local workflows.

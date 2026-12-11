@@ -252,8 +252,10 @@ def collect_window(lang, begin, end, cache, search):
               "normalized_rows": len(rows), "cache_sha256": digest(path.read_bytes())}, rows)]
 
 
-def refresh(root, base, through, output, cache, search, today=None):
-    base_date, through_date = day(base), day(through)
+def refresh(root, base, through, output, cache, search, today=None, base_sha256=None):
+    parent, _, parent_digest = paper.snapshot_source(root, base, base_sha256)
+    parent_id = parent["snapshot_id"]
+    base_date, through_date = day(parent_id), day(through)
     today = today or dt.datetime.now(UTC).date()
     if not base_date < through_date < today:
         raise RefreshError("THROUGH must be after the base snapshot and before today (last fully elapsed UTC day).")
@@ -264,13 +266,12 @@ def refresh(root, base, through, output, cache, search, today=None):
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".snapshot-", dir=output) as tmp:
         work = Path(tmp)
-        paper.materialize_snapshot(root, base, work / "base")
+        paper.materialize_snapshot(root, base, work / "base", parent_digest)
         pack = work / "bundle"
         (pack / "data").mkdir(parents=True)
-        base_bytes = (root / "snapshots" / f"{base}.json").read_bytes()
         manifest = {
             "schema_version": 2, "snapshot_id": through, "cutoff_exclusive_utc": finish.date().isoformat(),
-            "base_snapshot_id": base, "base_manifest_sha256": digest(base_bytes),
+            "base_snapshot_id": parent_id, "base_manifest_sha256": parent_digest,
             "source": "GitHub REST repository search; public non-forks with a matching primary language.",
             "refresh_start_utc": iso(first), "archives": {},
         }
@@ -281,7 +282,7 @@ def refresh(root, base, through, output, cache, search, today=None):
             new, coverage, cursor = [], [], first
             while cursor < finish:
                 stop = min(finish, cursor + dt.timedelta(days=7))
-                leaves = collect_window(lang, cursor, stop, cache / f"{base}--{through}" / lang, search)
+                leaves = collect_window(lang, cursor, stop, cache / f"{parent_id}-{parent_digest[:12]}--{through}" / lang, search)
                 for meta, rows in leaves:
                     if meta["start_utc"] != iso(cursor):
                         raise RefreshError(f"{lang}: gap or overlap in verified collection windows.")
@@ -318,9 +319,10 @@ def main():
     p.add_argument("--base", default="2026-12-10")
     p.add_argument("--output", type=Path, default=ROOT / "build" / "snapshots")
     p.add_argument("--cache", type=Path, default=ROOT / "build" / "refresh-cache")
+    p.add_argument("--base-manifest-sha256")
     args = p.parse_args()
     try:
-        if not day(args.base) < day(args.through) < dt.datetime.now(UTC).date():
+        if not day(args.through) < dt.datetime.now(UTC).date():
             raise RefreshError("THROUGH must be after BASE and must be a fully elapsed UTC date.")
         # Resolve credentials only when the first uncached search is needed.
         client = None
@@ -329,7 +331,7 @@ def main():
             if client is None:
                 client = GitHubSearch(credentials())
             return client(query)
-        result = refresh(ROOT, args.base, args.through, args.output, args.cache, search)
+        result = refresh(ROOT, args.base, args.through, args.output, args.cache, search, base_sha256=args.base_manifest_sha256)
     except (RefreshError, paper.SnapshotError, OSError, ValueError) as exc:
         print(f"refresh: {exc}", file=sys.stderr)
         return 1
