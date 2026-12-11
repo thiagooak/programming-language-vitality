@@ -63,7 +63,7 @@ The collection covers repositories created from each language's earliest signifi
 
 After collection, duplicate repository IDs from overlapping cache windows were collapsed within each language. Repositories were then filtered to retain only those owned by individual user accounts (excluding organizations). The final dataset comprises `r format(n_repos_total, big.mark=",")` repositories across `r format(n_owners_total, big.mark=",")` distinct owner logins.
 
-Two limitations follow from this approach. First, the study only uses public repositories, so work visible only in private repositories is not observed. Second, language classification relies on GitHub's Linguist tool, which assigns a single primary language per repository; polyglot repositories are attributed to whichever language comprises the largest share of code.
+Two limitations follow from this approach. First, the study only uses public repositories, so work visible only in private repositories is not observed. Second, the analysis uses GitHub's primary repository language, which can miss substantive secondary-language code and count repositories containing only fixtures. In a small, deliberately enriched pilot, six JavaScript- or HTML-primary repositories contained substantive Clojure or ClojureScript source, and one Clojure-primary repository contained only formatting fixtures. Adding the six cases and removing the fixture-only repository left Clojure's 2024 rate unchanged. This audit demonstrates the limitation; it does not estimate how often it occurs.
 
 ### 3.2 Operationalization of the Replacement Rate
 
