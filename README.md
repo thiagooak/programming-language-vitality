@@ -20,13 +20,15 @@ make paper-check SNAPSHOT=2026-12-10  # Verify the inputs without R or Quarto
 make test-paper                       # Run the small offline test fixtures
 ```
 
-## Collect development data (separate from the paper build)
+## Create a newer snapshot (separate from the paper build)
 
 ```sh
-npm install
-node fetch-repos.js --coverage
-node fetch-repos.js
-node merge-normalize.js
+make refresh BASE=2026-12-10 THROUGH=YYYY-MM-DD
+make test-refresh
 ```
 
-These commands update local working data; they do not replace the paper's pinned snapshot. The repeatable refresh and publication workflow for future snapshots is separate work under #5.
+Choose a fully elapsed UTC day after the base snapshot. Refresh uses a GitHub token from `GITHUB_TOKEN` / `GH_TOKEN` or your existing `gh` sign-in. It verifies the committed base, then checks only newer creation dates; historical values are not re-fetched. It splits capped or incomplete searches into non-overlapping windows, records the returned inventory and GitHub's approximate counts, and resumes from `build/refresh-cache/` after an interruption. Counts represent GitHub search results, not a census. If cached search evidence itself is suspect, move that cache aside and rerun.
+
+When every language has coverage, the command seals a new local bundle at `build/snapshots/<date>/`. It never overwrites an existing bundle, the committed archives, the paper cutoff, or the existing PDF. Even a window with zero results is recorded. Bundle verification and release packaging are separate from networked collection; the current paper continues to use its pinned snapshot.
+
+The original `node fetch-repos.js` and `node merge-normalize.js` commands are retained for older local workflows.
