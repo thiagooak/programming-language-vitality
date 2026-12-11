@@ -95,10 +95,23 @@ class RefreshTests(unittest.TestCase):
         dest=r.refresh(self.root,"2026-12-10","2026-12-11",out,cache,ok,today=dt.date(2026,12,12))
         bundle=(dest/"manifest.json").read_bytes()
         self.assertEqual(json.loads(bundle)["archives"]["zig"]["new_rows"],0)
+        checked = r.paper.materialize_snapshot(self.root, str(dest/"manifest.json"), self.root/"verified", r.digest(bundle))
+        self.assertEqual(checked["snapshot_id"], "2026-12-11")
+        with self.assertRaisesRegex(r.paper.SnapshotError, "Manifest SHA-256"):
+            r.paper.materialize_snapshot(self.root, str(dest/"manifest.json"), self.root/"bad-hash", "0"*64)
+        second = r.refresh(self.root, str(dest/"manifest.json"), "2026-12-12", out, cache,
+                           lambda q:({"total_count":0,"incomplete_results":False,"items":[]},False),
+                           today=dt.date(2026,12,13),base_sha256=r.digest(bundle))
+        self.assertEqual(json.loads((second/"manifest.json").read_bytes())["base_manifest_sha256"], r.digest(bundle))
         with self.assertRaisesRegex(r.RefreshError,"never overwritten"):
             r.refresh(self.root,"2026-12-10","2026-12-11",out,cache,ok,today=dt.date(2026,12,12))
         self.assertEqual((dest/"manifest.json").read_bytes(),bundle)
         self.assertEqual(manifest.read_bytes(),original)
+        invalid = json.loads(bundle)
+        invalid["archives"]["zig"]["windows"][0]["start_utc"] = "2026-12-11T00:00:01Z"
+        (dest/"manifest.json").write_bytes(r.encoded(invalid))
+        with self.assertRaisesRegex(r.paper.SnapshotError, "gap"):
+            r.paper.snapshot_source(self.root, str(dest/"manifest.json"))
 
 
 if __name__=="__main__":
