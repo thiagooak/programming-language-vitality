@@ -8,6 +8,11 @@ files <- c("data/zig.json",
            "data/ocaml.json")
 
 analysis_cutoff <- as.Date("2026-12-11") # Exclusive UTC cutoff for this report.
+pinned_cutoff <- Sys.getenv("VITALITY_SNAPSHOT_CUTOFF", unset = "")
+if (nzchar(pinned_cutoff) && pinned_cutoff != format(analysis_cutoff, "%Y-%m-%d")) {
+  stop("Pinned snapshot cutoff does not match the manuscript cutoff: ",
+       pinned_cutoff, " vs ", analysis_cutoff, call. = FALSE)
+}
 snapshot_end <- format(analysis_cutoff - days(1), "%Y-%m-%d")
 raw <- bind_rows(lapply(files, function(f) {
   if (!file.exists(f)) {
