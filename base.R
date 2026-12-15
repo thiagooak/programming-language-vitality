@@ -19,7 +19,9 @@ raw <- bind_rows(lapply(files, function(f) {
     stop("Missing normalized snapshot: ", f, call. = FALSE)
   }
   rows <- tibble(fromJSON(f, flatten = TRUE)$repos)
-  if (!any(substr(rows$created_at, 1, 10) == snapshot_end, na.rm = TRUE)) {
+  # The offline builder verifies declared coverage. A valid window can have zero rows.
+  # Direct renders without a manifest retain the old last-observation safeguard.
+  if (!nzchar(pinned_cutoff) && !any(substr(rows$created_at, 1, 10) == snapshot_end, na.rm = TRUE)) {
     stop("Snapshot ", f, " does not reach the report's expected end date (",
          snapshot_end, " UTC). Refusing to label older data as current.", call. = FALSE)
   }
@@ -40,9 +42,15 @@ repos <- filter(repos, language %in% c("Clojure", "Elixir", "Zig", "OCaml"))
 
 repos <- filter(repos, owner_type == "User", created_at < as.POSIXct(analysis_cutoff, tz = "UTC"))
 
+if (!"owner_id" %in% names(repos) || !is.numeric(repos$owner_id) ||
+    anyNA(repos$owner_id) || any(!is.finite(repos$owner_id) | repos$owner_id <= 0 |
+                               repos$owner_id != floor(repos$owner_id))) {
+  stop("Every eligible repository must have a valid stable GitHub owner ID.", call. = FALSE)
+}
+
 repos <- repos %>%
-  arrange(owner_login, created_at, id) %>%
-  group_by(owner_login, language) %>%
+  arrange(owner_id, created_at, id) %>%
+  group_by(owner_id, language) %>%
   mutate(
     owner_repo_sequence = case_when(
       n() == 1                        ~ "Only",
@@ -58,6 +66,7 @@ replacement_rate <- repos %>%
   mutate(year = format(created_at, "%Y")) %>%
   group_by(year, language) %>%
   summarise(
+    observed_owners = n_distinct(owner_id),
     first_count = sum(owner_repo_sequence == "First") + sum(owner_repo_sequence == "Only"),
     last_count  = sum(owner_repo_sequence == "Last") + sum(owner_repo_sequence == "Only" & created_at < right_censoring_date),
     rate        = first_count / last_count,
@@ -69,6 +78,7 @@ replacement_rate_full <- repos %>%
   mutate(year = format(created_at, "%Y")) %>%
   group_by(year, language) %>%
   summarise(
+    observed_owners = n_distinct(owner_id),
     first_count = sum(owner_repo_sequence == "First") + sum(owner_repo_sequence == "Only"),
     last_count  = sum(owner_repo_sequence == "Last") + sum(owner_repo_sequence == "Only" & created_at < right_censoring_date),
     rate        = first_count / last_count,
@@ -77,7 +87,7 @@ replacement_rate_full <- repos %>%
   filter(as.integer(year) <= last_complete_rate_year)
 
 n_repos_total    <- nrow(repos)
-n_owners_total   <- n_distinct(repos$owner_login)
+n_owners_total   <- n_distinct(repos$owner_id)
 
 repo_counts_by_year <- repos %>% count(language, year = year(created_at), name = "repositories")
 repos <- filter(repos, created_at >= "2020-01-01")

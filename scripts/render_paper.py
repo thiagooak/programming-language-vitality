@@ -21,7 +21,7 @@ GITHUB_CREDENTIALS = ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB
 SHA256 = re.compile(r"[0-9a-f]{64}")
 SNAPSHOT = re.compile(r"\d{4}-\d{2}-\d{2}")
 CREATED = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
-REQUIRED = {"id", "language", "owner_type", "owner_login", "created_at", "updated_at", "pushed_at"}
+REQUIRED = {"id", "language", "owner_type", "owner_id", "owner_login", "created_at", "updated_at", "pushed_at"}
 
 
 class SnapshotError(Exception):

@@ -19,7 +19,7 @@ class SnapshotTests(unittest.TestCase):
         (self.root / "data").mkdir()
         (self.root / "snapshots").mkdir()
         self.snapshot = "2026-12-10"
-        self.row = dict(id=1, language="Clojure", owner_type="User",
+        self.row = dict(id=1, language="Clojure", owner_type="User", owner_id=7,
                         owner_login="fixture.invalid", created_at="2026-12-10T12:00:00Z",
                         updated_at="2026-12-10T12:00:00Z", pushed_at="2026-12-10T12:00:00Z")
         self.manifest = dict(schema_version=1, snapshot_id=self.snapshot,

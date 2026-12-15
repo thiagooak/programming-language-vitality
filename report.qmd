@@ -54,15 +54,15 @@ The sociolinguistic framework underlying this work originates with Fishman (1991
 
 ## 3. Method
 
-I collected public repository data from GitHub for four programming languages (Clojure, Elixir, OCaml, and Zig) using the GitHub API. These languages were selected to represent distinct positions on the community adoption lifecycle: Clojure is a mature Lisp dialect with a long-established community; Elixir is a functional language built on the Erlang VM created relatively recently; OCaml is a statically typed functional language with roots in academic research and a durable industrial presence; and Zig is an emerging systems programming language positioning itself as a modern alternative to C. The selection was also constrained by data collection feasibility (all four have GitHub repository volumes small enough to permit near-complete collection within the API limits described in Section 3.1) which limits generalizability to larger communities. For each owner and language, I classified public repository creations as First, Last, Only, or Other. Each owner can contribute at most once to each side of the ratio for a language.
+I collected public repository data from GitHub for four programming languages (Clojure, Elixir, OCaml, and Zig) using the GitHub API. These languages were selected to represent distinct positions on the community adoption lifecycle: Clojure is a mature Lisp dialect with a long-established community; Elixir is a functional language built on the Erlang VM created relatively recently; OCaml is a statically typed functional language with roots in academic research and a durable industrial presence; and Zig is an emerging systems programming language positioning itself as a modern alternative to C. These four languages also made collection tractable under GitHub Search limits. The resulting sample is not a census, and the results need not generalize to larger communities. For each owner and language, I classified public repository creations as First, Last, Only, or Other. Each owner can contribute at most once to each side of the ratio for a language.
 
 ### 3.1 Data Collection
 
 Repository data was collected from the GitHub Search API using a custom Node.js script built on the Octokit REST client. For each language, the script queried public repositories using the `language:X created:START..END` filter, where the time window was adjusted adaptively to stay within GitHub's hard limit of 1,000 results per search query. The original collection paginated results (100 per page). The December refresh used smaller windows to keep each query on one page where possible and avoid records shifting between pages. The resulting dataset covers public repositories returned by GitHub Search, not a complete census.
 
-The collection covers repositories created from each language's earliest significant GitHub presence through `r report_through` (UTC): Clojure and OCaml from December 2008, Elixir from January 2012, and Zig from December 2015. For each repository, the following fields were retained: repository identifier, owner login and type, creation, update, and last-push timestamps, primary language as detected by GitHub, and star count.
+The collection covers repositories created from each language's earliest significant GitHub presence through `r report_through` (UTC): Clojure and OCaml from December 2008, Elixir from January 2012, and Zig from December 2015. For each repository, the following fields were retained: repository identifier, owner ID, login and type, creation, update, and last-push timestamps, primary language as detected by GitHub, and star count.
 
-After collection, duplicate repository IDs from overlapping cache windows were collapsed within each language. Repositories were then filtered to retain only those owned by individual user accounts (excluding organizations). The final dataset comprises `r format(n_repos_total, big.mark=",")` repositories across `r format(n_owners_total, big.mark=",")` distinct owner logins.
+After collection, duplicate repository IDs from overlapping cache windows were collapsed within each language. Repositories were then filtered to retain only those owned by individual user accounts (excluding organizations). The final dataset comprises `r format(n_repos_total, big.mark=",")` repositories across `r format(n_owners_total, big.mark=",")` distinct GitHub owner accounts. I group by stable owner ID so that a login change does not split an account into separate observations. An account is not necessarily a distinct person.
 
 Two limitations follow from this approach. First, the study only uses public repositories, so work visible only in private repositories is not observed. Second, the analysis uses GitHub's primary repository language, which can miss substantive secondary-language code and count repositories containing only fixtures. In a small, deliberately enriched pilot, six JavaScript- or HTML-primary repositories contained substantive Clojure or ClojureScript source, and one Clojure-primary repository contained only formatting fixtures. Adding the six cases and removing the fixture-only repository left Clojure's 2024 rate unchanged. This audit demonstrates the limitation; it does not estimate how often it occurs.
 
@@ -106,7 +106,7 @@ ggplot(data = filter(repos, year(created_at) <= last_complete_repo_year)) +
     title = "# of Public Repositories")
 ```
 
-@fig-replacement shows the replacement rate from 2020 to `r last_complete_rate_year`. All four rates end below their 2020 levels, but OCaml does not decline monotonically. In 2024, Zig remains the only language above 1 (*R* = `r rate_2024("Zig")`). Clojure has the lowest rate (`r rate_2024("Clojure")`), or roughly eight first observations for every ten eligible last observations (@tbl-replacement).
+@fig-replacement shows the replacement rate from 2020 to `r last_complete_rate_year`. All four rates end below their 2020 levels, but OCaml does not decline monotonically. In 2024, Zig remains the only language above 1 (*R* = `r rate_2024("Zig")`). Clojure has the lowest rate (`r rate_2024("Clojure")`), or roughly eight first observations for every ten eligible last observations (@tbl-replacement). The observed-owner count is the number of accounts that created at least one sampled repository in that language and year. It is context, not the denominator or an estimate of community size.
 
 ```{r}
 #| label: tbl-replacement
@@ -114,9 +114,9 @@ ggplot(data = filter(repos, year(created_at) <= last_complete_repo_year)) +
 #| echo: false
 filter(replacement_rate, year == "2024") %>%
   ungroup() %>%
-  select(language, first_count, last_count, rate) %>%
+  select(language, observed_owners, first_count, last_count, rate) %>%
   mutate(rate = round(rate, 2)) %>% 
-  knitr::kable(col.names = c("Language", "First observed", "Last observed (eligible)", "Replacement rate"),
+  knitr::kable(col.names = c("Language", "Owners", "First observed", "Last eligible", "Rate"),
                booktabs = TRUE, longtable = FALSE, digits = 2)
 ```
 
@@ -234,13 +234,17 @@ The decline in measured replacement rates for Clojure and Elixir predates 2020, 
 
 The Fishman analogy illuminates the mechanism — renewal is more diagnostic of long-term health than population size — but breaks down in several respects. Most importantly, natural language shift is typically costly to reverse once intergenerational transmission fails, and the community may not survive as a distinct entity. Programming language communities face different constraints: a language can revive when it finds a new application domain, receives institutional backing, or is adopted by a new generation of developers for reasons unrelated to its prior community. Developers also routinely use multiple languages simultaneously, and switching costs are far lower than for natural languages. The replacement rate describes an observed repository-creation pattern, not all language use or the community's future trajectory.
 
+### 5.1 Sensitivity to observation time and one-repository owners
+
+The main estimate uses a single final data cutoff, so earlier cohorts have longer follow-up. To compare cohorts at equal follow-up, I truncated each year-end cohort to 6, 12, or 24 months of observation and recomputed first and last observations using only repositories visible by that horizon. Across 2020–2023, Zig remained first and Clojure last at every horizon in the all-owner analysis. Zig's 2022 rate crossed 1 as the window lengthened: 0.939, 1.059, and 1.178 at 6, 12, and 24 months. Excluding one-repository owners changed the magnitudes and sometimes the middle ranking, but did not move a language above or below 1 in those comparisons. These are descriptive checks, not evidence of language uptake or abandonment.
+
 ## 6. Threats to Validity
 
 **Construct validity:** First observed creation need not mark an owner's first use of a language. Likewise, last observed public repository creation need not mark the end of public work or language use. In a small stratified audit of 24 owner–language pairs whose last observed creation fell in 2024, 23 were evaluable. For two, GitHub attributed a public commit to the same owner in that repository at least a year after creation. These counterexamples show that repository creation can stop while public maintenance continues; the audit does not estimate how often this happens. No match in the queried history does not rule out activity elsewhere, including in private repositories.
 
-**Internal validity:** The GitHub API returns only public repositories. Differential rates of private repository use across languages could bias comparisons. This concern applies particularly to Clojure (with significant adoption at Nubank) and OCaml (with significant adoption at Jane Street), but this dataset cannot determine the direction or size of any resulting bias.
+**Internal validity:** The collection was restricted to public repositories, so differences in private or off-platform work may affect comparisons. Owner IDs and primary languages describe the metadata captured in the snapshot, not necessarily the owner or classification when a repository was created. Transfers, reclassification, deletions, and visibility changes may affect retrospective counts. The dataset does not establish the direction or size of these effects.
 
-**External validity:** Results are based on four languages selected for distinct community profiles and data collection feasibility — all four are niche communities with GitHub repository volumes small enough to permit near-complete collection. This introduces selection bias: niche communities may behave differently from mainstream languages such as Python or TypeScript, and the lower 2024 rates may reflect characteristics specific to these communities rather than a universal pattern.
+**External validity:** The study compares four languages selected for distinct community profiles and collection feasibility. The results characterize returned public GitHub records, not all repositories or all users of these languages. The lower 2024 rates may reflect these particular communities, not a general pattern.
 
 **Conclusion validity:** The replacement rate is a descriptive ratio and no inferential statistical tests are applied in this study. Observed differences between languages and across years should be interpreted as patterns in the data rather than statistically significant effects. Future work should establish confidence intervals, accounting for the year-to-year autocorrelation in developer activity: the same owner may contribute a first and an eligible last observation in different years, so adjacent values should not be treated as independent.
 
@@ -250,7 +254,7 @@ Applied to GitHub data for Clojure, Elixir, OCaml, and Zig, the replacement rate
 
 ## Data Availability
 
-Dataset and analysis available at https://github.com/thiagooak/programming-language-vitality
+The manuscript, analysis code, December 10, 2026 UTC snapshot manifest, and aggregate audit results are available at https://github.com/thiagooak/programming-language-vitality. Rebuild this revision with `make paper SNAPSHOT=2026-12-10` using the checked-in snapshot and a local R, Quarto, and TeX installation.
 
 ## References
 
